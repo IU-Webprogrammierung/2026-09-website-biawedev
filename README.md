@@ -28,6 +28,7 @@ Barrierefreiheit nach WCAG 2.1 und WAI-ARIA.
 - [Eingesetzte HTML-Elemente](#eingesetzte-html-elemente)
 - [Barrierefreiheit](#barrierefreiheit)
 - [JavaScript: Aufbau & Funktionen](#javascript-aufbau--funktionen)
+- [Seitenübergänge (View Transitions)](#seitenübergänge-view-transitions)
 - [Eingesetzte Funktionalitäten](#eingesetzte-funktionalitäten)
 - [Ladeverhalten & Performance](#ladeverhalten--performance)
 - [Testing & Qualitätssicherung](#testing--qualitätssicherung)
@@ -44,8 +45,8 @@ Das Portfolio entsteht in drei Phasen; jede Phase baut auf der vorherigen auf.
 | Phase | Schwerpunkt | Stand | Git-Tag |
 | :--- | :--- | :--- | :--- |
 | **1 – Konzeption** | Konzept, Wireframes, semantisches HTML | abgeschlossen | `v1.0-konzept` |
-| **2 – Erarbeitung** | CSS, JavaScript, Responsive Design, Tests | aktueller Stand | `v2.0-design` |
-| **3 – Finalisierung** | abschließende Prüfung und Optimierung | folgt | `v3.0-final` |
+| **2 – Erarbeitung** | CSS, JavaScript, Responsive Design, Tests | abgeschlossen | `v2.0-design` |
+| **3 – Finalisierung** | Seitenübergänge (View Transitions), Feinschliff, abschließende Prüfung | abgeschlossen | `v3.0-final` |
 
 ### Phase 1 – Konzeption (abgeschlossen)
 
@@ -61,7 +62,7 @@ Das Portfolio entsteht in drei Phasen; jede Phase baut auf der vorherigen auf.
 - **Veröffentlichung:** automatisch über GitHub Pages (GitHub Actions bei jedem Push auf
   `main`).
 
-### Phase 2 – Erarbeitung (aktueller Stand)
+### Phase 2 – Erarbeitung (abgeschlossen)
 
 - **HTML5:** Header und Footer liegen als gemeinsame Bausteine in `components/` und werden
   per JavaScript in jede Seite geladen. Die Detail-Fenster sind als Web Component
@@ -74,11 +75,30 @@ Das Portfolio entsteht in drei Phasen; jede Phase baut auf der vorherigen auf.
 - **Überarbeitung nach Tutor-Feedback zu Phase 1:** `index.html` liegt jetzt in der
   obersten Ebene des Repositories, Sonderzeichen stehen direkt als UTF-8 statt als
   HTML-Entities.
-- **Versionskontrolle:** Feature-Branches für größere Themen, kleinere Anpassungen direkt auf main.
+- **Versionskontrolle:** Feature-Branches für größere Themen, kleinere Anpassungen direkt
+  auf main; der Abgabestand ist mit dem Tag `v2.0-design` markiert.
 
-### Phase 3 – Finalisierung
+### Phase 3 – Finalisierung (abgeschlossen)
 
-Abschließende Prüfung, Optimierung und Finalisierung des Gesamtergebnisses.
+In Phase 3 sind Seitenübergänge dazugekommen, außerdem Feinschliff und eine abschließende
+Prüfung:
+
+- **Seitenübergänge mit der View Transitions API:** Beim Wechsel zwischen den Seiten
+  bleibt der Header stehen, nur die Markierung der aktuellen Seite in der Navigation
+  wandert. Der Inhalt blendet weich über: Die alte Seite verschwindet, die neue gleitet
+  leicht von unten herein. Umgesetzt ist das rein in CSS (`@view-transition`,
+  `view-transition-name`, `::view-transition-old/new`), ohne Framework
+  (Details unter [Seitenübergänge](#seitenübergänge-view-transitions)).
+- **Ladeablauf überarbeitet:** Damit der Übergang funktioniert, müssen Header und Footer
+  schon im ersten Bild der neuen Seite stehen. `loader.js` legt sie deshalb in
+  `sessionStorage` ab und fügt sie ab der zweiten Seite sofort ein.
+- **Refactoring Theme-Umschalter:** Die Stellung des Schalters richtet sich jetzt nach
+  `data-theme` am `<html>`, nicht mehr nach `aria-pressed`. `aria-pressed` bleibt für
+  Screenreader erhalten.
+- **Feinschliff:** Bei Karten mit Quellenangabe wächst das Foto beim Hover-Zoom nur noch
+  nach oben und zur Seite, vorher schob es sich über die Quellenzeile.
+- **Abschluss:** erneute Prüfung mit Lighthouse, Screenshots aller Breakpoints für die
+  Abgabe, Tag `v3.0-final`.
 
 ## Seitenstruktur & Inhalte
 
@@ -229,8 +249,8 @@ Farben, Abstände und Schriften sind als **CSS-Variablen** (Custom Properties) i
 - **Theme-Umschalter:** `aria-pressed` für den Zustand, `aria-label` als Beschriftung
 - **Kontraste:** Textfarben nach WCAG 2.1 AA (4,5:1, große Schrift 3:1) in beiden
   Designs; Feldrahmen mit mindestens 3:1; Orange wird nie für Text genutzt
-- **Bewegung:** Animationen und weiches Scrollen sind nur aktiv, wenn der Nutzer keine
-  reduzierte Bewegung eingestellt hat (`prefers-reduced-motion`)
+- **Bewegung:** Animationen, Seitenübergänge und weiches Scrollen sind nur aktiv, wenn
+  der Nutzer keine reduzierte Bewegung eingestellt hat (`prefers-reduced-motion`)
 - **Zoom und Textgröße:** Schriftgrößen in `rem`/`clamp()`, kein Zoom-Verbot im Viewport
   (Ausnahme: `pt` nur im Druck-CSS)
 
@@ -241,7 +261,7 @@ Das JavaScript besteht aus vier Dateien in `js/` ohne Abhängigkeiten.
 | Datei | Einbindung | Aufgabe |
 | :--- | :--- | :--- |
 | `theme.js` | im `<head>`, **ohne** `defer` | Setzt das Farbschema, bevor die Seite gezeichnet wird, damit sie nicht zuerst hell aufblitzt. Liest die Wahl aus `localStorage` (mit `try/catch`, falls blockiert), sonst gilt die Systemeinstellung. |
-| `loader.js` | `defer` | Lädt `components/header.html` und `components/footer.html` per `fetch()`, markiert die aktuelle Seite mit `aria-current="page"` und meldet das Einfügen über das Ereignis `componentloaded`. Blendet die Seite erst ein, wenn Header, Footer und Schriften da sind. |
+| `loader.js` | `defer`, `blocking="render"` | Lädt `components/header.html` und `components/footer.html` per `fetch()`, markiert die aktuelle Seite mit `aria-current="page"` und meldet das Einfügen über das Ereignis `componentloaded`. Blendet die Seite erst ein, wenn Header, Footer und Schriften da sind. Ab der zweiten Seite fügt es beide sofort aus `sessionStorage` ein (siehe [Seitenübergänge](#seitenübergänge-view-transitions)). |
 | `script.js` | `defer` | Menü-Button, Theme-Umschalter, Öffnen der Detail-Fenster, Chili-Arten (Akkordeon/Desktop), Back-to-Top-Link, Druckvorbereitung, Prüfung des Kontaktformulars. |
 | `dialog.js` | `defer` | Web Component `<detail-dialog>` für die Detail-Fenster. |
 
@@ -256,6 +276,47 @@ Reihenfolge der Fenster auf der Seite. Auf Mobilgeräten lässt sich das Fenster
 nach unten wischen. Die Komponente verwendet kein Shadow DOM, damit `style.css` und die
 Theme-Variablen unverändert greifen.
 
+## Seitenübergänge (View Transitions)
+
+Seit Phase 3 wechseln die Seiten mit einer weichen Überblendung statt hart. Grundlage ist
+die **View Transitions API** für Übergänge zwischen zwei Dokumenten (Cross-Document
+View Transitions): Der Browser macht ein Bild der alten und der neuen Seite und animiert
+zwischen beiden.
+
+- **Einschalten:** `@view-transition { navigation: auto; }` in `style.css`. Die Regel steht
+  in `@media (prefers-reduced-motion: no-preference)`: Wer reduzierte Bewegung eingestellt
+  hat, wechselt die Seite wie bisher ohne Animation.
+- **Header als eigene Ebene:** `view-transition-name: site-header` nimmt den Header aus
+  der Überblendung heraus. Er bleibt stehen, nur die markierte Seite in der Navigation
+  wechselt.
+- **Gestaffelte Überblendung:** Die alte Seite blendet in 0,15 s aus, die neue startet
+  nach 0,12 s und gleitet in 0,3 s von leicht unten herein. Laufen beide gleichzeitig,
+  liegen alter und neuer Text halb durchsichtig übereinander.
+- **Mobiles Menü:** Ist das Menü beim Klick offen, ändert der Header seine Höhe. Er
+  wechselt deshalb schneller (0,12 s) als der Inhalt, damit das alte Menü nicht über der
+  neuen Seite stehen bleibt.
+- **Progressive Enhancement:** Browser ohne Unterstützung laden die nächste Seite einfach
+  normal, es geht nichts verloren.
+
+**Herausforderung: das erste Bild der neuen Seite.** Der Browser animiert zum *ersten*
+Bild der neuen Seite. Bisher war die Seite bis zum Einfügen von Header und Footer
+unsichtbar (siehe [Ladeverhalten](#ladeverhalten--performance)), der Übergang hätte also
+zu einer leeren Seite übergeblendet. Die Lösung:
+
+1. `loader.js` speichert `header.html` und `footer.html` nach dem ersten Laden in
+   `sessionStorage`.
+2. Ab der zweiten Seite fügt es beide **synchron** aus dem Speicher ein. Im Hintergrund
+   werden sie trotzdem neu geladen, damit der Speicher aktuell bleibt.
+3. `blocking="render"` am Script-Tag sorgt dafür, dass der Browser mit dem ersten Bild
+   wartet, bis `loader.js` gelaufen ist.
+4. Die Klasse `is-instant` schaltet dann das eigene Einblenden der Seite ab, das übernimmt
+   der Übergang.
+
+Dabei fiel ein Folgefehler auf: Der Theme-Umschalter las seine Stellung aus
+`aria-pressed`, das in der gespeicherten Header-Kopie immer `false` ist. Im dunklen Design
+wäre der Knopf bei jedem Seitenwechsel umgesprungen. Die Optik hängt deshalb jetzt an
+`data-theme`, das `theme.js` schon vor dem ersten Bild setzt.
+
 ## Eingesetzte Funktionalitäten
 
 | Funktionalität | Umsetzung |
@@ -269,7 +330,8 @@ Theme-Variablen unverändert greifen.
 | **Akkordeon der Chili-Arten** | `<details>`; am Desktop automatisch geöffnet |
 | **Zeitstrahl** | Karten mit Jahr und Ort, am Desktop waagerecht und abwechselnd |
 | **Schärfeanzeige** | `<meter>` mit eigener Gestaltung für Chrome und Firefox |
-| **Animationen** | Einblenden der Seite und der Dialoge, Scroll-Einblendung der Karten (`animation-timeline: view()`), Hover-Effekt der Karten; nur ohne `prefers-reduced-motion` |
+| **Seitenübergänge** | View Transitions API zwischen den Seiten, Header bleibt stehen, Inhalt blendet gestaffelt über |
+| **Animationen** | Einblenden der Seite und der Dialoge, Scroll-Einblendung der Karten (`animation-timeline: view()`), Hover-Effekt der Karten, Seitenübergänge; nur ohne `prefers-reduced-motion` |
 | **Formularvalidierung** | Kontaktformular mit eigenen Fehlermeldungen unter jedem Feld (`aria-describedby`, `aria-invalid`), Rückmeldung nach dem Absenden in einem `role="status"`-Bereich; ohne JavaScript prüft der Browser selbst |
 | **Back-to-Top-Link** | Erscheint nach etwas Scrollen, sanftes Scrollen nur ohne reduzierte Bewegung |
 | **Druckansicht** | `@media print`: hell, A4, ohne Bedienelemente, mit Link-Adressen |
@@ -292,6 +354,10 @@ dessen erscheint ein Hinweis, dass die Nachricht nicht verschickt wird. Die
 - **Kein Aufblitzen:** `theme.js` setzt das Farbschema vor der ersten Darstellung; die
   Seite bleibt bis zum Einfügen von Header, Footer und Schriften unsichtbar und blendet
   dann ein.
+- **Zwischenspeicher:** Ab der zweiten Seite kommen Header und Footer aus `sessionStorage`,
+  die Seite ist dadurch sofort vollständig. `blocking="render"` an `loader.js` kostet beim
+  ersten Aufruf etwa 0,15 s bis zum ersten sichtbaren Inhalt, die Performance-Werte
+  bleiben gleich (siehe [Testergebnisse](#testergebnisse)).
 - **Vorladen:** Schriften sowie `header.html` und `footer.html` werden im `<head>` per
   `<link rel="preload">` früh angefordert.
 - **Schriften:** nur der lateinische Zeichensatz als variables `woff2`, `font-display: swap`.
@@ -343,9 +409,27 @@ führen im Header auf dasselbe Ziel, ebenso Header- und Footer-Navigation. Das i
 bewusst so belassen, weil eine einheitliche Navigation auf jeder Seite (WCAG 3.2.3) und
 mehrere Wege zu einer Seite (WCAG 2.4.5) gefordert sind.
 
+#### Nachtest Phase 3
+
+**Testdatum:** 28.11.2026, lokal mit Lighthouse 12.2.1 (Mobil), Chrome
+
+| Prüfung | Ergebnis |
+| :--- | :--- |
+| Performance `index.html` vor/nach dem Umbau des Ladeablaufs (je 2 Läufe) | 97 / 97 vorher, 96 / 97 nachher; erster sichtbarer Inhalt ca. 0,15 s später, größtes Element unverändert |
+| Barrierefreiheit, Best Practices, SEO `index.html` | 100 / 100 / 100 |
+| Seitenübergänge, Chrome, hell und dunkel | Übergang läuft, Header steht im ersten Bild, keine Konsolenfehler |
+| Seitenübergänge mit `prefers-reduced-motion: reduce` | kein Übergang, Seite wechselt wie bisher |
+| Seitenübergang mobil (360 px) mit offenem Menü | Menü verschwindet, bevor der neue Inhalt einblendet |
+| Bildquelle (Aji Amarillo) beim Hover-Zoom | Abstand zwischen Foto und Quellenzeile bleibt 4 px |
+
+Die lokalen Werte liegen etwas unter denen der veröffentlichten Seite, weil der lokale
+Testserver ohne Zwischenspeicher und Komprimierung ausliefert.
+
 ### Bekannte Einschränkungen
 
 - Ohne JavaScript fehlen Header und Footer, weil sie per `fetch()` geladen werden.
+- Seitenübergänge gibt es nur in Browsern, die Cross-Document View Transitions
+  unterstützen (u. a. Chrome und Edge); andere wechseln die Seite ohne Animation.
 - Das Kontaktformular ist eine Demonstration und sendet keine Nachricht (kein Server); auch die Hinweise dazu stehen auf der Seite und in der Datenschutzerklärung.
 
 ## Git-Workflow
@@ -390,7 +474,7 @@ Als Scope steht die betroffene Seite oder Komponente, z. B. `feat(growing): …`
 ├── images/                  # Logo, Fotos und 404-Illustration
 ├── js/
 │   ├── theme.js             # Farbschema vor dem ersten Zeichnen
-│   ├── loader.js            # lädt Header und Footer
+│   ├── loader.js            # lädt Header und Footer (mit sessionStorage-Cache)
 │   ├── script.js            # Menü, Theme-Umschalter, Dialoge, Akkordeon, Back-to-Top
 │   └── dialog.js            # Web Component <detail-dialog>
 ├── index.html               # Startseite
