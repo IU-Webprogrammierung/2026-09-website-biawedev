@@ -23,7 +23,7 @@ document.addEventListener('keydown', event => {
 });
 
 // Theme switch: <html data-theme> holds the theme (set early by theme.js),
-// the button only mirrors it with aria-pressed, which CSS uses for the knob
+// the button mirrors it with aria-pressed for screen readers (CSS draws the knob from data-theme)
 function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
 
@@ -118,6 +118,7 @@ window.addEventListener('scroll', syncBackToTop, { passive: true });
 
 // The footer only exists after loader.js has fetched it
 document.addEventListener('componentloaded', syncBackToTop);
+syncBackToTop();
 
 // Printing: closed <details> would print only their titles, so all chili
 // species are opened for the print and put back afterwards
