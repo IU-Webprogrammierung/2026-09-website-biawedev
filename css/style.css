@@ -201,8 +201,10 @@ body {
     opacity: 0;
 }
 
+/* "is-instant": header and footer came from the cache (loader.js), the page is
+   complete from the first frame and the page transition below fades it in */
 @media (prefers-reduced-motion: no-preference) {
-    .js.is-ready body {
+    .js.is-ready:not(.is-instant) body {
         animation: page-fade-in 0.25s ease-out;
     }
 }
@@ -212,6 +214,56 @@ body {
 @keyframes page-fade-in {
     from {
         opacity: 0.01;
+    }
+}
+
+/* Page transitions (View Transitions API): when following a link to another
+   page of the site, the old page fades out and the new one slides in softly,
+   instead of a hard switch. Only without "reduce motion"; browsers without
+   support simply load the next page as before (progressive enhancement).
+   The browser animates from a picture of the old page to the first picture of
+   the new one, so loader.js inserts header and footer from the cache before
+   that first picture is taken (script with blocking="render") */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+/* Own name = own layer: the header stays in place during the transition,
+   only the marked page in the navigation changes */
+.site-header {
+    view-transition-name: site-header;
+}
+
+/* Mobile: an open menu would otherwise linger over the new content,
+   so the header switches faster than the page */
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+    animation-duration: 0.12s;
+}
+
+/* Staggered: the old page is almost gone before the new one comes in,
+   otherwise both texts would overlap */
+::view-transition-old(root) {
+    animation: page-out 0.15s ease-in both;
+}
+
+::view-transition-new(root) {
+    animation: page-in 0.3s ease-out 0.12s both;
+}
+
+@keyframes page-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
     }
 }
 
@@ -364,12 +416,15 @@ main > h1 ~ section {
     color: var(--color-on-accent);
 }
 
-.theme-toggle[aria-pressed="true"] .theme-toggle__icon {
+/* The knob follows <html data-theme> (set by theme.js before the first frame),
+   not aria-pressed: the header from the cache (loader.js) is drawn before
+   script.js has updated the button, the knob would jump otherwise */
+[data-theme="dark"] .theme-toggle__icon {
     /* inner width – knob – both gaps */
     transform: translate(calc(3.5rem - 4px - 1.5rem - 0.4rem), -50%);
 }
 
-.theme-toggle[aria-pressed="true"] .theme-toggle__icon::before {
+[data-theme="dark"] .theme-toggle__icon::before {
     content: "\263E\FE0E";  /* ☾ */
 }
 
