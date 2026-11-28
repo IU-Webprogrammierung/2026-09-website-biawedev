@@ -1968,6 +1968,13 @@ detail-dialog:not(:defined) {
     margin-block: var(--space-xs) 0;
 }
 
+/* The hover zoom (scale 1.05) grows from the center, so the photo would also
+   grow down over the credit line. Anchored at the bottom it only grows
+   upwards and sideways, where the card clips it */
+.card__image:has(+ .card__credit) {
+    transform-origin: center bottom;
+}
+
 /* The whole card is clickable through the ::after of its button, the links
    in the credit must sit above that layer to stay clickable */
 .card__credit a {
